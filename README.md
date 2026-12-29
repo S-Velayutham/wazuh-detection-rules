@@ -6,7 +6,7 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 |---|---|---|
 | `rules/119920-exfiltration.xml` | Linux: `/dev/tcp`, curl/wget uploads, scripts and renamed tools connecting out | `audit/60-wazuh-exfil.rules` |
 | `rules/119940-endpoint-detections.xml` | Linux persistence and privilege escalation, SSH login after brute force, Mac startup items and commands | `audit/61-wazuh-endpoint.rules`; `mac_exec` events for the Mac part |
-| `rules/119960-devices.xml` | Mac: USB, Bluetooth, Thunderbolt, screens, files copied to drives | `mac_device` and `mac_file` events |
+| `rules/119960-devices.xml` | Mac: USB, Bluetooth, Thunderbolt, screens and mirroring, files copied to drives | `mac_device` and `mac_file` events |
 | `rules/119980-windows-devices.xml` | Windows: the same, plus commands run after a new keyboard | Security events 6416, 4663 and 4688 |
 
 ## Install

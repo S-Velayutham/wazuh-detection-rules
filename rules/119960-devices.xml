@@ -31,6 +31,13 @@
     <description>Known USB attack or programmable device connected: $(mac_device.name), ID $(mac_device.usb_id).</description>
     <mitre><id>T1200</id></mitre>
   </rule>
+  <!-- Log only: screen mirroring, by cable or AirPlay -->
+  <rule id="119966" level="3">
+    <if_sid>119961</if_sid>
+    <field name="mac_device.type">^mirrored screen$</field>
+    <description>Screen mirroring started by $(mac_device.user) to $(mac_device.name), serial $(mac_device.serial).</description>
+    <mitre><id>T1113</id></mitre>
+  </rule>
 </group>
 
 <group name="macos,device_control,file_transfer,">
