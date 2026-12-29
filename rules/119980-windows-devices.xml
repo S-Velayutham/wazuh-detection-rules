@@ -61,4 +61,11 @@
     <description>Drive $(win_drive.action) by $(win_drive.user): $(win_drive.letter) $(win_drive.name), serial $(win_drive.serial), $(win_drive.volume).</description>
     <mitre><id>T1052.001</id></mitre>
   </rule>
+  <!-- Log only: screen mirroring -->
+  <rule id="119990" level="3">
+    <if_sid>60003, 60600</if_sid>
+    <field name="win.system.providerName">^WazuhDisplay$</field>
+    <description>$(win.eventdata.data) ($(win.system.computer)).</description>
+    <mitre><id>T1113</id></mitre>
+  </rule>
 </group>

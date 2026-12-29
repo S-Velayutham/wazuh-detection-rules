@@ -1,6 +1,6 @@
 # Wazuh detection rules
 
-Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Ducky-style keyboards, persistence and privilege escalation. Rule IDs 119920 to 119989.
+Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Ducky-style keyboards, persistence and privilege escalation. Rule IDs 119920 to 119990.
 
 | File | Covers | Needs |
 |---|---|---|
@@ -21,7 +21,9 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 - Built-in rule 92600 is level 0 and hides every Python command recorded by auditd. These rules attach to it so they are logged.
 - The Mac rules expect JSON events from your own collector, with the objects `mac_exec`, `mac_device` and `mac_file`, plus `mac_host`. The collector is not included.
 - On Windows, turn on auditing for Removable Storage, Plug and Play, and Process Creation. The agent's default configuration drops event 4663, so remove that exclusion.
-- The Linux rules were tested live. The Windows rules were tested only with sample events. The USB rules have not been tested with real devices.
+- The Linux exfiltration rules were tested live.
+- Mirroring on Windows needs a collector that writes to the Application log as source `WazuhDisplay`; it is not included.
+- The Windows rules were tested only with sample events. The USB rules have not been tested with real devices.
 - Expect to tune levels for your environment.
 
 ## Credits
