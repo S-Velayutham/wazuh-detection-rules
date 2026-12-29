@@ -8,7 +8,7 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 | `rules/119940-endpoint-detections.xml` | Linux persistence and privilege escalation, SSH login after brute force, Mac startup items and commands | `audit/61-wazuh-endpoint.rules`; `mac_exec` events for the Mac part |
 | `rules/119960-devices.xml` | Mac: USB, Bluetooth, Thunderbolt, screens and mirroring, files copied to drives | `mac_device` and `mac_file` events |
 | `rules/119980-windows-devices.xml` | Windows: the same, plus commands run after a new keyboard | Security events 6416, 4663 and 4688; `win_net` and `win_drive` events |
-| `rules/119999-agent-tamper.xml` | Windows: Wazuh agent stopped, disabled or uninstalled. IDs 119935 to 119939, 119947, 119959 and 119967; the file name makes it load after the rules it depends on | Event 4688; `win_agent` events and `agent-watch` syslog lines for some rules |
+| `rules/119999-agent-tamper.xml` | Windows: Wazuh agent stopped, disabled or uninstalled. IDs 119935 to 119939, 119947, 119959 and 119967; the file name makes it load after the rules it depends on | Event 4688; `win_agent` and `agent_watch` JSON events for some rules |
 | `rules/119995-exfil-response.xml` | Results of an automatic response named `exfil-stop` | `active-response/` |
 
 ## Install
@@ -38,7 +38,7 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 - The Windows rules were tested only with sample events. The Mac USB drive and file-copy rules were tested with a real drive; the Windows ones were not.
 - Drive, file-copy and Bluetooth transfer rules are labelled "DLP alert", have the group `dlp`, and always send an email. Set `maild.full_subject=1` in `local_internal_options.conf` to show the rule text in the subject.
 - Copies from a drive onto a computer are not covered on Macs.
-- Rules 119947, 119959 and 119967 expect a script on the manager that logs `STOPPED`, `MISSING` or `SILENT` as `agent-watch`; it is not included.
+- Rules 119947, 119959 and 119967 expect a script on the manager that writes JSON lines with an `agent_watch` object (`event` of `STOPPED`, `MISSING` or `SILENT`, plus `computer` and `last_seen`); it is not included.
 - Expect to tune levels for your environment.
 
 ## Credits

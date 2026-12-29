@@ -35,20 +35,21 @@
     <mitre><id>T1562.001</id></mitre>
   </rule>
   <rule id="119947" level="13">
-    <program_name>^agent-watch</program_name>
-    <match>STOPPED </match>
-    <description>Wazuh agent stopped or removed without a shutdown: see the log for the computer.</description>
+    <decoded_as>json</decoded_as>
+    <field name="agent_watch.event">^STOPPED$</field>
+    <description>WAZUH STOPPED on $(agent_watch.computer): stopped by hand or uninstalled, no shutdown seen.</description>
     <mitre><id>T1562.001</id></mitre>
   </rule>
   <rule id="119959" level="12">
-    <program_name>^agent-watch</program_name>
-    <match>MISSING </match>
-    <description>Computer has not reported to Wazuh for 3 days: see the log for the computer.</description>
+    <decoded_as>json</decoded_as>
+    <field name="agent_watch.event">^MISSING$</field>
+    <description>WAZUH MISSING: $(agent_watch.computer) has not reported for 3 days, last seen $(agent_watch.last_seen).</description>
     <mitre><id>T1562.001</id></mitre>
   </rule>
-  <rule id="119967" level="7">
-    <program_name>^agent-watch</program_name>
-    <match>SILENT </match>
-    <description>Computer went silent without a shutdown or sleep, possibly no network: see the log.</description>
+  <rule id="119967" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="agent_watch.event">^SILENT$</field>
+    <description>WAZUH SILENT on $(agent_watch.computer): killed, blocked or lost internet, last seen $(agent_watch.last_seen).</description>
+    <mitre><id>T1562.001</id></mitre>
   </rule>
 </group>
