@@ -68,4 +68,30 @@
     <description>$(win.eventdata.data) ($(win.system.computer)).</description>
     <mitre><id>T1113</id></mitre>
   </rule>
+  <!-- Exfiltration through bash.exe, zsh.exe, WSL and upload commands -->
+  <rule id="119991" level="12">
+    <if_sid>119984</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(?:bash|zsh|sh|dash|wsl)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">/dev/(?:tcp|udp)/(?!127\.|localhost)|zsh/net/tcp|\bztcp\s+(?!-|127\.|localhost)</field>
+    <description>Possible exfiltration or reverse shell: $(win.eventdata.newProcessName) connects out directly on $(win.system.computer).</description>
+    <mitre><id>T1048</id><id>T1059.004</id></mitre>
+  </rule>
+  <rule id="119992" level="12">
+    <if_sid>119984</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?!.*https?://(?:127\.|localhost)).*(?:\bcurl(?:\.exe)?"?\s(?:.*\s)?(?-i:-T\s|--upload-file|(?:-d|-F|--data[a-z-]*|--form)[ =]?["']?(?:[\w.-]+=)?@)|\bwget(?:\.exe)?"?\s.*--(?:post|body)-file|(?:Invoke-WebRequest|Invoke-RestMethod|\biwr|\birm)\s.*-InFile|\.Upload(?:File|Data|String)\()</field>
+    <description>Possible exfiltration: file upload command on $(win.system.computer) by $(win.eventdata.subjectUserName).</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+  <rule id="119993" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="win_net.remote_ip">\.+</field>
+    <description>Possible exfiltration or reverse shell on Windows: $(win_net.exe) connected directly to $(win_net.remote_ip) port $(win_net.remote_port).</description>
+    <mitre><id>T1048</id><id>T1059.004</id></mitre>
+  </rule>
+  <rule id="119994" level="14">
+    <if_sid>119993</if_sid>
+    <list field="win_net.remote_ip" lookup="address_match_key">etc/lists/malicious-ioc/malicious-ip</list>
+    <description>Shell on Windows connected to a known malicious address: $(win_net.remote_ip).</description>
+    <mitre><id>T1048</id><id>T1071</id></mitre>
+  </rule>
 </group>

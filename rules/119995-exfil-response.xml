@@ -1,0 +1,18 @@
+<!-- Results of the exfil-stop active response -->
+<group name="active_response,exfiltration,">
+  <rule id="119995" level="13">
+    <program_name>^exfil-stop</program_name>
+    <match>STOPPED </match>
+    <description>Malicious program stopped automatically: see the log for the program, address and reason.</description>
+  </rule>
+  <rule id="119997" level="13">
+    <program_name>^exfil-stop</program_name>
+    <match>LATE </match>
+    <description>Malicious activity found, but the program had already finished: investigate now.</description>
+  </rule>
+  <rule id="119996" level="5">
+    <program_name>^exfil-stop</program_name>
+    <match>REVIEW </match>
+    <description>Exfiltration alert checked automatically: no action taken.</description>
+  </rule>
+</group>

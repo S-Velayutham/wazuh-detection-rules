@@ -73,8 +73,8 @@
   </rule>
   <rule id="119951" level="12">
     <if_sid>119950</if_sid>
-    <field name="mac_exec.cmd" type="pcre2">/dev/(?:tcp|udp)/(?!127\.|localhost)</field>
-    <description>Possible exfiltration or reverse shell on Mac: shell command uses /dev/tcp or /dev/udp.</description>
+    <field name="mac_exec.cmd" type="pcre2">/dev/(?:tcp|udp)/(?!127\.|localhost)|zsh/net/tcp|\bztcp\s+(?!-|127\.|localhost)</field>
+    <description>Possible exfiltration or reverse shell on Mac: bash or zsh connects out directly.</description>
     <mitre><id>T1048</id><id>T1059.004</id></mitre>
   </rule>
   <rule id="119952" level="12">
@@ -118,5 +118,22 @@
     <field name="mac_exec.exe" type="pcre2">^/(?:private/)?(?:tmp|var/tmp)/|^/Users/Shared/</field>
     <description>Program run from a temporary or shared folder on Mac: $(mac_exec.exe).</description>
     <mitre><id>T1036</id></mitre>
+  </rule>
+  <rule id="119976" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="mac_net.remote_ip">\.+</field>
+    <description>Possible exfiltration or reverse shell on Mac: $(mac_net.exe) connected directly to $(mac_net.remote_ip) port $(mac_net.remote_port).</description>
+    <mitre><id>T1048</id><id>T1059.004</id></mitre>
+  </rule>
+  <rule id="119977" level="5">
+    <if_sid>119976</if_sid>
+    <field name="mac_net.remote_ip" type="pcre2">^(?:127\.|::1$)</field>
+    <description>Shell on Mac connected to the Mac itself: $(mac_net.exe).</description>
+  </rule>
+  <rule id="119978" level="14">
+    <if_sid>119976</if_sid>
+    <list field="mac_net.remote_ip" lookup="address_match_key">etc/lists/malicious-ioc/malicious-ip</list>
+    <description>Shell on Mac connected to a known malicious address: $(mac_net.remote_ip).</description>
+    <mitre><id>T1048</id><id>T1071</id></mitre>
   </rule>
 </group>
