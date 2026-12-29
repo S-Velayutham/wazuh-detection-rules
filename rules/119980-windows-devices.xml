@@ -9,7 +9,9 @@
   <rule id="119981" level="8">
     <if_sid>119980</if_sid>
     <field name="win.eventdata.deviceId" type="pcre2">(?i)^(?:USBSTOR|SCSI\\+Disk.*UAS|WPDBUSENUM)</field>
-    <description>USB drive or phone storage connected to $(win.system.computer): $(win.eventdata.deviceDescription), $(win.eventdata.deviceId).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: USB drive or phone storage connected to $(win.system.computer): $(win.eventdata.deviceDescription), $(win.eventdata.deviceId).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id><id>T1091</id></mitre>
   </rule>
   <rule id="119982" level="10">
@@ -40,7 +42,9 @@
   <rule id="119986" level="10">
     <if_sid>119984</if_sid>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\fsquirt\.exe$</field>
-    <description>Bluetooth file transfer opened by $(win.eventdata.subjectUserName) on $(win.system.computer).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: Bluetooth file transfer opened by $(win.eventdata.subjectUserName) on $(win.system.computer).</description>
+    <group>dlp,</group>
     <mitre><id>T1011.001</id></mitre>
   </rule>
   <rule id="119987" level="3">
@@ -52,13 +56,17 @@
   <rule id="119988" level="7">
     <if_sid>119987</if_sid>
     <field name="win.eventdata.accessList" type="pcre2">%%4417|%%4418</field>
-    <description>$(win.eventdata.subjectUserName) wrote $(win.eventdata.objectName) to a removable drive on $(win.system.computer).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: FILE $(win.eventdata.objectName) copied to a USB drive by $(win.eventdata.subjectUserName) on $(win.system.computer).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id></mitre>
   </rule>
   <rule id="119989" level="8">
     <decoded_as>json</decoded_as>
     <field name="win_drive.serial">\.+</field>
-    <description>Drive $(win_drive.action) by $(win_drive.user): $(win_drive.letter) $(win_drive.name), serial $(win_drive.serial), $(win_drive.volume).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: Drive $(win_drive.action) by $(win_drive.user): $(win_drive.letter) $(win_drive.name), serial $(win_drive.serial), $(win_drive.volume).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id></mitre>
   </rule>
   <!-- Log only: screen mirroring -->

@@ -14,7 +14,9 @@
     <if_sid>119961</if_sid>
     <field name="mac_device.kind">^usb$</field>
     <field name="mac_device.type">^storage$</field>
-    <description>USB drive connected by $(mac_device.user): $(mac_device.name), ID $(mac_device.usb_id), serial $(mac_device.serial).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: USB drive connected by $(mac_device.user): $(mac_device.name), ID $(mac_device.usb_id), serial $(mac_device.serial).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id><id>T1091</id></mitre>
   </rule>
   <rule id="119963" level="12">
@@ -44,25 +46,33 @@
   <rule id="119970" level="7">
     <decoded_as>json</decoded_as>
     <field name="mac_file.via">^drive$</field>
-    <description>$(mac_file.user) copied $(mac_file.file) to drive $(mac_file.drive), serial $(mac_file.drive_serial).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: FILE $(mac_file.file) copied to USB drive $(mac_file.drive) by $(mac_file.user), serial $(mac_file.drive_serial).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id></mitre>
   </rule>
   <rule id="119971" level="12" timeframe="120" frequency="50" ignore="600">
     <if_matched_sid>119970</if_matched_sid>
     <same_field>mac_host</same_field>
-    <description>Bulk copy to a drive: 50 or more files within 2 minutes by $(mac_file.user), drive serial $(mac_file.drive_serial).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: Bulk copy to a drive: 50 or more files within 2 minutes by $(mac_file.user), drive serial $(mac_file.drive_serial).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id></mitre>
   </rule>
   <rule id="119972" level="10">
     <if_sid>119970</if_sid>
     <field name="mac_file.file" type="pcre2">(?i)\.(?:pem|key|p12|pfx|kdbx|ovpn|env|sql|keychain-db)$|/id_(?:rsa|ed25519)|passw|secret|credential</field>
-    <description>Sensitive file copied to a drive by $(mac_file.user): $(mac_file.file), serial $(mac_file.drive_serial).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: SENSITIVE FILE $(mac_file.file) copied to USB drive $(mac_file.drive) by $(mac_file.user), serial $(mac_file.drive_serial).</description>
+    <group>dlp,</group>
     <mitre><id>T1052.001</id></mitre>
   </rule>
   <rule id="119973" level="10">
     <decoded_as>json</decoded_as>
     <field name="mac_file.via">^Bluetooth$|^AirDrop$</field>
-    <description>File transfer over $(mac_file.via) by $(mac_file.user): $(mac_file.file).</description>
+    <options>alert_by_email</options>
+    <description>DLP alert: FILE $(mac_file.file) sent or received over $(mac_file.via) by $(mac_file.user).</description>
+    <group>dlp,</group>
     <mitre><id>T1011.001</id></mitre>
   </rule>
 </group>
