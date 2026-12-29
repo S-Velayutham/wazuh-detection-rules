@@ -20,7 +20,7 @@
     <description>SSH login keys changed by $(audit.exe).</description>
     <mitre><id>T1098.004</id></mitre>
   </rule>
-  <rule id="119943" level="10">
+  <rule id="119943" level="12">
     <if_sid>80700, 92600</if_sid>
     <field name="audit.key">^priv-accounts$|^persist-cron$|^persist-pam$</field>
     <description>Accounts, sudo, login or scheduled-task settings changed by $(audit.exe).</description>

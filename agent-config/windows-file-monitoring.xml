@@ -1,0 +1,13 @@
+<!-- Add to /var/ossec/etc/shared/default/agent.conf on the manager. Needed by rules 120605 to 120613. -->
+<agent_config os="Windows">
+  <!-- Startup items, hosts, Wazuh's own files, and media saved in user folders -->
+  <syscheck>
+    <frequency>3600</frequency>
+    <directories realtime="yes">C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup</directories>
+    <directories realtime="yes">C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup</directories>
+    <directories realtime="yes" restrict="hosts$">C:\Windows\System32\drivers\etc</directories>
+    <directories realtime="yes" restrict="ossec.conf$|client.keys$|internal_options.conf$|exfil-stop.ps1$|exfil-stop.cmd$">C:\Program Files (x86)\ossec-agent</directories>
+    <directories realtime="yes" restrict=".ps1$">C:\Program Files\WazuhDevices</directories>
+    <directories realtime="yes" check_all="no" check_size="yes" check_owner="yes" restrict=".mp4$|.mkv$|.avi$|.mov$|.wmv$|.flv$|.webm$|.m4v$|.mpg$|.mpeg$|.ts$|.vob$|.mp3$|.flac$|.m4a$|.aac$|.wav$|.ogg$|.wma$|.torrent$">C:\Users\*\Downloads,C:\Users\*\Videos,C:\Users\*\Music,C:\Users\*\Desktop,C:\Users\*\Documents</directories>
+  </syscheck>
+</agent_config>

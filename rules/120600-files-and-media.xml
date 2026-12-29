@@ -1,0 +1,73 @@
+<!-- Email on Windows startup, hosts and Wazuh file changes; movies, music and torrents saved on work computers -->
+<group name="syscheck,windows,file_integrity,">
+  <rule id="120610" level="12">
+    <if_sid>550, 553, 554</if_sid>
+    <field name="file" type="pcre2">(?i)\\start menu\\programs\\startup\\(?!desktop\.ini$)</field>
+    <description>FILE CHANGE: Windows startup program added, changed or removed: $(file).</description>
+    <mitre><id>T1547.001</id></mitre>
+  </rule>
+  <rule id="120611" level="12">
+    <if_sid>550, 553, 554</if_sid>
+    <field name="file" type="pcre2">(?i)\\drivers\\etc\\hosts$</field>
+    <description>FILE CHANGE: Windows hosts file changed: $(file).</description>
+    <mitre><id>T1565.001</id></mitre>
+  </rule>
+  <rule id="120612" level="13">
+    <if_sid>550, 553, 554</if_sid>
+    <field name="file" type="pcre2">(?i)\\(?:ossec-agent|wazuhdevices)\\</field>
+    <description>FILE CHANGE: Wazuh settings changed or removed on the PC, possible tampering: $(file).</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+  <rule id="120613" level="12">
+    <if_sid>594, 598, 750, 751, 752</if_sid>
+    <field name="file" type="pcre2">(?i)\\currentversion\\(?:policies\\explorer\\)?run(?:once)?(?:ex)?$</field>
+    <description>FILE CHANGE: Windows startup registry entry added or changed: $(file).</description>
+    <mitre><id>T1547.001</id></mitre>
+  </rule>
+</group>
+
+<group name="personal_media,policy,">
+  <!-- Macs: events from the recorder -->
+  <rule id="120600" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="mac_file.via">^download$</field>
+    <description>MEDIA: $(mac_file.file) saved by $(mac_file.user), $(mac_file.size_mb) MB.</description>
+  </rule>
+  <rule id="120601" level="7">
+    <if_sid>120600</if_sid>
+    <field name="mac_file.alert" type="pcre2">^(?:movie|torrent)$</field>
+    <options>alert_by_email</options>
+    <description>MEDIA alert: $(mac_file.alert) saved by $(mac_file.user): $(mac_file.file), $(mac_file.size_mb) MB.</description>
+  </rule>
+  <rule id="120602" level="8">
+    <if_sid>120600</if_sid>
+    <field name="mac_file.file" type="pcre2">(?i)(?:^|[^a-z])(?:porn[a-z]*|xxx|xvideos?|xnxx|xhamster|onlyfans|brazzers|hentai|nsfw)(?![a-z])</field>
+    <options>alert_by_email</options>
+    <description>MEDIA alert: file with an adult name saved by $(mac_file.user): $(mac_file.file).</description>
+  </rule>
+  <!-- Windows: file monitoring of the user folders -->
+  <rule id="120605" level="5">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)^[a-z]:\\users\\[^\\]+\\(?:downloads|videos|music|desktop|documents)\\.*\.(?:mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|vob|mp3|flac|m4a|aac|wav|ogg|wma|torrent)$</field>
+    <description>MEDIA: $(file) saved, $(size) bytes.</description>
+  </rule>
+  <rule id="120606" level="7">
+    <if_sid>120605</if_sid>
+    <field name="file" type="pcre2">(?i)\.torrent$</field>
+    <options>alert_by_email</options>
+    <description>MEDIA alert: torrent saved: $(file).</description>
+  </rule>
+  <rule id="120607" level="7">
+    <if_sid>120605</if_sid>
+    <field name="file" type="pcre2">(?i)\.(?:mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|vob)$</field>
+    <field name="size" type="pcre2">^(?:[3-9]\d{8}|\d{10,})$</field>
+    <options>alert_by_email</options>
+    <description>MEDIA alert: movie-sized video saved: $(file), $(size) bytes.</description>
+  </rule>
+  <rule id="120608" level="8">
+    <if_sid>120605</if_sid>
+    <field name="file" type="pcre2">(?i)(?:^|[^a-z])(?:porn[a-z]*|xxx|xvideos?|xnxx|xhamster|onlyfans|brazzers|hentai|nsfw)(?![a-z])</field>
+    <options>alert_by_email</options>
+    <description>MEDIA alert: file with an adult name saved: $(file).</description>
+  </rule>
+</group>
