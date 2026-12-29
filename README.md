@@ -8,7 +8,7 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 | `rules/119940-endpoint-detections.xml` | Linux persistence and privilege escalation, SSH login after brute force, Mac startup items and commands | `audit/61-wazuh-endpoint.rules`; `mac_exec` events for the Mac part |
 | `rules/119960-devices.xml` | Mac: USB, Bluetooth, Thunderbolt, screens and mirroring, files copied to drives | `mac_device` and `mac_file` events |
 | `rules/119980-windows-devices.xml` | Windows: the same, plus commands run after a new keyboard | Security events 6416, 4663 and 4688; `win_net` and `win_drive` events |
-| `rules/119995-exfil-response.xml` | Results of an automatic response named `exfil-stop` | Your own response script, not included |
+| `rules/119995-exfil-response.xml` | Results of an automatic response named `exfil-stop` | `active-response/` |
 
 ## Install
 
@@ -16,6 +16,16 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 2. On Linux hosts, copy `audit/*.rules` to `/etc/audit/rules.d/` and run `augenrules --load`. Edit program paths that differ, such as `/usr/bin/python3.14`.
 3. Have the agent read `/var/log/audit/audit.log` with `log_format` `audit`.
 4. Run `/var/ossec/bin/wazuh-analysisd -t`, then restart the manager.
+
+## Automatic response
+
+`exfil-stop` checks an exfiltration alert, kills the program if the signs are clearly malicious, and leaves unclear cases running. On Linux it also blocks the address for 1 hour with nftables.
+
+1. Linux and macOS: copy `active-response/exfil-stop` to `active-response/bin/` in the agent's folder (owner `root:wazuh`, mode 750). It needs `jq`. Set `ADMIN_PORTS` to include your SSH port.
+2. Windows: copy `exfil-stop.cmd` and `exfil-stop.ps1` to `active-response\bin\` in the agent's folder.
+3. Add `active-response/ossec-snippet.xml` to the manager's configuration, then restart the manager and the agents.
+
+**It kills processes, so try it on a test machine first.** Very fast uploads can finish before it acts. The Linux and macOS script was tested live; the Windows one was tested only with sample input. On macOS, agent 4.14.9 stopped receiving server-sent responses after a shared configuration reload until it was fully restarted.
 
 ## Notes
 

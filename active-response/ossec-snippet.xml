@@ -1,0 +1,21 @@
+<!-- Add inside <ossec_config> in the manager's /var/ossec/etc/ossec.conf -->
+<command>
+  <name>exfil-stop</name>
+  <executable>exfil-stop</executable>
+  <timeout_allowed>no</timeout_allowed>
+</command>
+<command>
+  <name>exfil-stop-windows</name>
+  <executable>exfil-stop.cmd</executable>
+  <timeout_allowed>no</timeout_allowed>
+</command>
+<active-response>
+  <command>exfil-stop</command>
+  <location>local</location>
+  <rules_id>119920,119922,119930,119931,119952,119976,119978</rules_id>
+</active-response>
+<active-response>
+  <command>exfil-stop-windows</command>
+  <location>local</location>
+  <rules_id>119992,119993,119994</rules_id>
+</active-response>

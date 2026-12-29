@@ -1,0 +1,69 @@
+#!/bin/bash
+# Wazuh active response for Linux and macOS: decides whether an exfiltration alert is
+# clearly malicious. If so it stops the program and, on Linux, blocks the address for 1 hour.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+# Addresses connected to these local ports (SSH, Wazuh agents) are never blocked. Add your own SSH port.
+ADMIN_PORTS="22 1514"
+BASE=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
+IFS= read -r J
+q() { printf %s "$J" | jq -r "$1 // empty" 2>/dev/null; }
+[ "$(q .command)" = add ] || exit 0
+RULE=$(q .parameters.alert.rule.id)
+D=.parameters.alert.data
+PID=$(q "($D.audit.pid // $D.mac_net.pid // $D.mac_exec.pid)")
+EXE=$(q "($D.audit.exe // $D.mac_net.exe // $D.mac_exec.exe)")
+EXE=${EXE#-}
+TEXT=$(q "($D.mac_exec.cmd // .parameters.alert.full_log)" | tr -d '\000')
+IP=$(q "$D.mac_net.remote_ip"); [ -n "$IP" ] || IP=$(printf %s "$TEXT" | sed -nE 's/.*laddr=([0-9a-fA-F.:]+).*/\1/p' | head -1)
+HEX=$(printf %s "$TEXT" | sed -nE 's/.*proctitle=([0-9A-F]+).*/\1/p' | head -1)
+[ -n "$HEX" ] && TEXT="$TEXT $(printf %b "$(printf %s "$HEX" | sed -E 's/00/20/g; s/../\\x&/g')")"
+say() { printf '%s %s exfil-stop: %s\n' "$(LC_ALL=C date '+%b %e %T')" "$(hostname -s)" "$(printf %s "$*" | tr -c '[:print:]' ' ')" >> "$BASE/logs/active-responses.log"; }
+case $PID in ''|*[!0-9]*|0|1) exit 0 ;; esac
+
+public() {
+  case $1 in ''|0.*|10.*|127.*|169.254.*|192.168.*|::1|::|fe80:*|fc*:*|fd*:*|::ffff:*) return 1 ;; esac
+  printf %s "$1" | grep -qE '^(172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.' && return 1
+  if command -v ip >/dev/null; then ip -o addr | grep -qF " $1/" && return 1; fi
+  return 0; }
+
+WHY=
+BAD="$BASE/etc/lists/malicious-ioc"
+if [ -n "$IP" ] && grep -qF -- "$IP:" "$BAD/malicious-ip" 2>/dev/null && grep -qE "^\"?$(printf %s "$IP" | sed 's/\./\\./g')\"?:" "$BAD/malicious-ip"; then WHY="known malicious address $IP"
+elif [ "$RULE" = 119978 ]; then WHY="known malicious address $IP"
+elif [ "$RULE" = 119920 ] || [ "$RULE" = 119976 ]; then public "$IP" && WHY="shell connected straight to the internet"
+elif public "$IP" && printf %s "$EXE" | grep -qE '^/(private/)?(tmp|var/tmp|dev/shm)/'; then WHY="program in a temporary folder connected to the internet"
+elif public "$IP" && printf %s "$TEXT" | grep -qE '(python|perl|ruby|php|node|sh)[0-9.]* ([^ ]* )?/(private/)?(tmp|var/tmp|dev/shm)/'; then WHY="script in a temporary folder connected to the internet"
+elif { [ "$RULE" = 119922 ] || [ "$RULE" = 119952 ]; } && printf %s "$TEXT" | grep -qE '/etc/(shadow|gshadow)|\.ssh/id_|client\.keys|\.aws/credentials|\.kdbx|\.pem|\.p12|\.pfx|/\.env|login\.keychain'; then WHY="key or password file uploaded"
+fi
+if [ -z "$WHY" ]; then say "REVIEW rule=$RULE pid=$PID program=$EXE address=${IP:-unknown} reason=no clear sign of malice, left running"; exit 0; fi
+
+# Never stop the system, the login service or security tools
+if printf %s "$EXE" | grep -qE '/(sshd[^/]*|systemd[^/]*|launchd|dockerd|containerd[^/]*|auditd)$|/ossec/|/Ossec/'; then
+  say "REVIEW rule=$RULE pid=$PID program=$EXE address=${IP:-unknown} reason=$WHY, protected program left running"; exit 0; fi
+# The process number may have been reused, so check that it is still the same program
+if [ -e "/proc/$PID/exe" ]; then NOW=$(readlink "/proc/$PID/exe"); NOW=${NOW% (deleted)}; else NOW=$(ps -o comm= -p "$PID" 2>/dev/null); NOW=${NOW#-}; fi
+RESULT="already finished"
+if [ -n "$NOW" ]; then
+  if [ "$NOW" = "$EXE" ] || { [ ! -d /proc/1 ] && [ "${NOW##*/}" = "${EXE##*/}" ]; }; then
+    KIDS=$(pgrep -P "$PID" | xargs); kill -9 "$PID" $KIDS 2>/dev/null; RESULT="program stopped"
+  fi
+fi
+if public "$IP" && command -v nft >/dev/null; then
+  # Leave alone the addresses of connected admins, agents and DNS servers
+  if ss -Htn state established | awk '{print $4}' | grep -qF -- "$IP:" && ss -Htn state established "( $(printf 'sport = :%s or ' $ADMIN_PORTS | sed 's/ or $//') )" | awk '{print $4}' | grep -qF -- "$IP:"; then RESULT="$RESULT, address not blocked (admin or agent)"
+  elif resolvectl dns 2>/dev/null | grep -qwF -- "$IP"; then RESULT="$RESULT, address not blocked (DNS server)"
+  else
+    F=4; T=ipv4_addr; P=ip; case $IP in *:*) F=6; T=ipv6_addr; P=ip6 ;; esac
+    nft list set inet wazuh_exfil "bad$F" >/dev/null 2>&1 || nft -f - <<N
+add table inet wazuh_exfil
+add set inet wazuh_exfil bad$F { type $T; flags timeout; }
+add chain inet wazuh_exfil out { type filter hook output priority -10; policy accept; }
+add chain inet wazuh_exfil forwarded { type filter hook forward priority -10; policy accept; }
+add rule inet wazuh_exfil out $P daddr @bad$F drop
+add rule inet wazuh_exfil forwarded $P daddr @bad$F drop
+N
+    nft add element inet wazuh_exfil "bad$F" "{ $IP timeout 1h }" 2>/dev/null && RESULT="$RESULT, address blocked for 1 hour"
+  fi
+fi
+WORD=LATE; case $RESULT in "program stopped"*) WORD=STOPPED ;; esac
+say "$WORD rule=$RULE pid=$PID program=$EXE address=${IP:-unknown} reason=$WHY result=$RESULT"
