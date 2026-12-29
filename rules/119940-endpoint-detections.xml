@@ -1,0 +1,122 @@
+<!-- Linux and macOS detections. Linux and file-change checks adapted from packs listed in
+     github.com/mjvmsteixeira/wazuh-community-rulesets (Wazuh blog, captainobvious-sec,
+     Jeremy-Burgos), renumbered and corrected. -->
+<group name="audit,privilege_escalation,persistence,">
+  <rule id="119940" level="13">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">a0="(?:[^"]*/)?(?:systemctl|service|pkill|killall|apt|apt-get|dpkg)" .*?a\d+="(?:stop|disable|mask|remove|purge|-r|-P|auditd|-9|-f)".*?(?:auditd|wazuh)|a0="(?:[^"]*/)?auditctl" .*?a\d+="(?:-D|-e0)"|a0="(?:[^"]*/)?rm" .*?a\d+="/var/(?:ossec|log/audit)/?"</regex>
+    <description>Security logging is being stopped or removed: $(audit.exe).</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+  <rule id="119941" level="13">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^priv-dynlinker$</field>
+    <description>Library preload settings changed by $(audit.exe): possible rootkit or hijacking.</description>
+    <mitre><id>T1574.006</id></mitre>
+  </rule>
+  <rule id="119942" level="12">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^persist-sshkey$</field>
+    <description>SSH login keys changed by $(audit.exe).</description>
+    <mitre><id>T1098.004</id></mitre>
+  </rule>
+  <rule id="119943" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^priv-accounts$|^persist-cron$|^persist-pam$</field>
+    <description>Accounts, sudo, login or scheduled-task settings changed by $(audit.exe).</description>
+    <mitre><id>T1098</id><id>T1053.003</id></mitre>
+  </rule>
+  <rule id="119944" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^priv-setuid$|^priv-ptrace$|^priv-kmod$</field>
+    <description>Possible privilege escalation ($(audit.key)): $(audit.exe).</description>
+    <mitre><id>T1548.001</id><id>T1055.008</id></mitre>
+  </rule>
+  <rule id="119945" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">a0="(?:[^"]*/)?touch" .*?a\d+="(?:-t|-d|--date[^"]*|-r)"|a0="(?:[^"]*/)?(?:nft|ip6?tables)" .*?a\d+="(?:-F|flush)"|a0="(?:[^"]*/)?ufw" .*?a\d+="(?:disable|reset)"|a0="(?:[^"]*/)?(?:nmap|masscan|arp-scan|hping3|zmap|hydra|hashcat|john)"</regex>
+    <description>Suspicious command (firewall off, file date faked, or attack tool): $(audit.exe).</description>
+    <mitre><id>T1562.004</id><id>T1070.006</id><id>T1046</id></mitre>
+  </rule>
+</group>
+
+<group name="authentication,">
+  <rule id="119946" level="14">
+    <if_sid>5715</if_sid>
+    <if_matched_group>authentication_failures</if_matched_group>
+    <same_source_ip />
+    <description>SSH login SUCCEEDED from $(srcip) after repeated failures: account may be compromised.</description>
+    <mitre><id>T1110</id><id>T1078</id></mitre>
+  </rule>
+</group>
+
+<group name="syscheck,macos,persistence,">
+  <rule id="119948" level="12">
+    <if_sid>550, 554</if_sid>
+    <field name="file" type="pcre2">^(?:/System/Volumes/Data)?(?:/Library/(?:LaunchDaemons|LaunchAgents|StartupItems)/|/Users/[^/]+/Library/LaunchAgents/)</field>
+    <description>Mac startup item added or changed: $(file).</description>
+    <mitre><id>T1543.001</id><id>T1543.004</id></mitre>
+  </rule>
+  <rule id="119949" level="12">
+    <if_sid>550, 553, 554</if_sid>
+    <field name="file" type="pcre2">^/private/etc/(?:sudoers|ssh/|hosts$)</field>
+    <description>Mac security setting changed: $(file).</description>
+    <mitre><id>T1548.003</id></mitre>
+  </rule>
+</group>
+
+<group name="macos,mac_commands,">
+  <rule id="119950" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="mac_exec.exe">\.+</field>
+    <description>Mac command: $(mac_exec.exe).</description>
+  </rule>
+  <rule id="119951" level="12">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.cmd" type="pcre2">/dev/(?:tcp|udp)/(?!127\.|localhost)</field>
+    <description>Possible exfiltration or reverse shell on Mac: shell command uses /dev/tcp or /dev/udp.</description>
+    <mitre><id>T1048</id><id>T1059.004</id></mitre>
+  </rule>
+  <rule id="119952" level="12">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.cmd" type="pcre2">^(?!.*https?://(?:127\.|localhost|\[::1\]))(?:\S*/)?(?:curl(?=\s).*?\s(?:-T|--upload-file|(?:-d|-F|--data[a-z-]*|--form)[ =]?(?:[\w.-]+=)?@)|wget .*?--(?:post|body)-file)</field>
+    <description>Possible exfiltration on Mac: file uploaded with curl or wget.</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+  <rule id="119953" level="12">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.cmd" type="pcre2">(?i)^\S*(?:python|perl|ruby|php|node)\S* .*?-[a-z]*[ce] .*(?:socket|urlopen|requests\.(?:post|put)|http\.client|Net::HTTP|fsockopen|net\.connect)</field>
+    <description>Possible exfiltration on Mac: one-line script opens a network connection.</description>
+    <mitre><id>T1048</id><id>T1059.006</id></mitre>
+  </rule>
+  <rule id="119954" level="12">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.cmd" type="pcre2">(?i)osascript .*(?:hidden answer|with administrator privileges.*curl)|security (?:dump-keychain|export)|(?:cat|cp|ditto|zip|tar|base64|openssl) .*(?:login\.keychain|/\.ssh/id_|/\.aws/credentials|Cookies\.binarycookies)</field>
+    <description>Password or key theft pattern on Mac.</description>
+    <mitre><id>T1555.001</id><id>T1056.002</id></mitre>
+  </rule>
+  <rule id="119955" level="10">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.name" type="pcre2">^(?:nc|ncat|netcat|socat|telnet|ftp)$</field>
+    <description>Raw network tool used on Mac: $(mac_exec.exe).</description>
+    <mitre><id>T1095</id></mitre>
+  </rule>
+  <rule id="119956" level="10">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.cmd" type="pcre2">(?:curl|wget) [^|;]*\|\s*(?:sudo )?(?:\S*/)?(?:ba|z|da)?sh\b|base64 (?:-d|-D|--decode)[^|]*\|\s*(?:\S*/)?(?:ba|z)?sh\b|xattr .*-[rc]*d[rc]* com\.apple\.quarantine|launchctl .*wazuh|spctl .*--(?:master|global)-disable</field>
+    <description>Suspicious Mac command: runs a download directly, or turns off a protection.</description>
+    <mitre><id>T1059.004</id><id>T1562.001</id></mitre>
+  </rule>
+  <rule id="119957" level="8">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.name" type="pcre2">^(?:scp|sftp|rsync)$</field>
+    <description>File copied to or from another computer on Mac: $(mac_exec.exe).</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+  <rule id="119958" level="7">
+    <if_sid>119950</if_sid>
+    <field name="mac_exec.exe" type="pcre2">^/(?:private/)?(?:tmp|var/tmp)/|^/Users/Shared/</field>
+    <description>Program run from a temporary or shared folder on Mac: $(mac_exec.exe).</description>
+    <mitre><id>T1036</id></mitre>
+  </rule>
+</group>

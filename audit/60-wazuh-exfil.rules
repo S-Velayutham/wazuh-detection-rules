@@ -1,0 +1,35 @@
+## Wazuh: record commands and possible data exfiltration
+# Every command run in a login session (SSH, console, sudo)
+-a always,exit -F arch=b64 -S execve,execveat -F auid>=0 -F auid!=unset -k audit-wazuh-c
+# bash opening a network connection itself (/dev/tcp, /dev/udp, reverse shells)
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/bash -F a2=16 -k shell-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/bash -F a2=28 -k shell-network
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/curl -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/inetutils-telnet -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/nc.openbsd -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/rsync -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/scp -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/sftp -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/tnftp -F auid=unset -k transfer-tool
+-a always,exit -F arch=b64 -S execve -F path=/usr/bin/wget -F auid=unset -k transfer-tool
+
+# Scripts opening network connections, whoever runs them
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/python3.14 -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/python3.14 -F a2=28 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/perl -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/perl -F a2=28 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/gawk -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/gawk -F a2=28 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/busybox -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/busybox -F a2=28 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/openssl -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/openssl -F a2=28 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/dash -F a2=16 -k script-network
+-a always,exit -F arch=b64 -S connect -F exe=/usr/bin/dash -F a2=28 -k script-network
+# Any program in a login session opening a network connection (covers renamed tools)
+-a always,exit -F arch=b64 -S connect -F a2=16 -F auid>=0 -F auid!=unset -k session-network
+-a always,exit -F arch=b64 -S connect -F a2=28 -F auid>=0 -F auid!=unset -k session-network
+# Programs run from temporary folders
+-a always,exit -F arch=b64 -S execve -F dir=/tmp -k exec-temp
+-a always,exit -F arch=b64 -S execve -F dir=/var/tmp -k exec-temp
+-a always,exit -F arch=b64 -S execve -F dir=/dev/shm -k exec-temp

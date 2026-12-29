@@ -1,0 +1,64 @@
+<!-- USB, Type-C, Bluetooth, screens and file copies on Windows (needs auditing turned on, see README) -->
+<group name="windows,device_control,">
+  <rule id="119980" level="5">
+    <if_sid>60103, 60227</if_sid>
+    <field name="win.system.eventID">^6416$</field>
+    <description>Device connected to $(win.system.computer): $(win.eventdata.className) $(win.eventdata.deviceDescription), $(win.eventdata.deviceId).</description>
+    <mitre><id>T1200</id></mitre>
+  </rule>
+  <rule id="119981" level="8">
+    <if_sid>119980</if_sid>
+    <field name="win.eventdata.deviceId" type="pcre2">(?i)^(?:USBSTOR|SCSI\\+Disk.*UAS|WPDBUSENUM)</field>
+    <description>USB drive or phone storage connected to $(win.system.computer): $(win.eventdata.deviceDescription), $(win.eventdata.deviceId).</description>
+    <mitre><id>T1052.001</id><id>T1091</id></mitre>
+  </rule>
+  <rule id="119982" level="10">
+    <if_sid>119980</if_sid>
+    <field name="win.eventdata.className" type="pcre2">(?i)^Keyboard$</field>
+    <description>New keyboard connected to $(win.system.computer), check it is a real one: $(win.eventdata.deviceId).</description>
+    <mitre><id>T1200</id></mitre>
+  </rule>
+  <rule id="119983" level="13">
+    <if_sid>119980</if_sid>
+    <field name="win.eventdata.deviceId" type="pcre2">(?i)VID_(?:F000.|03EB.PID_24(?:01|02|22|03)|0483.PID_5740|16D0.PID_0753|16C0.PID_04|2341.|1B4F.PID_9|2E8A.|239A.|303A.)</field>
+    <description>Known USB attack or programmable device connected to $(win.system.computer): $(win.eventdata.deviceId).</description>
+    <mitre><id>T1200</id></mitre>
+  </rule>
+  <rule id="119984" level="3">
+    <if_sid>60103, 67027</if_sid>
+    <field name="win.system.eventID">^4688$</field>
+    <description>Windows command: $(win.eventdata.newProcessName).</description>
+  </rule>
+  <rule id="119985" level="14" timeframe="60">
+    <if_sid>119984</if_sid>
+    <if_matched_sid>119982</if_matched_sid>
+    <same_field>win.system.computer</same_field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(?:powershell|pwsh|cmd|wscript|cscript|mshta|rundll32)\.exe$</field>
+    <description>Command window opened within a minute of a new keyboard on $(win.system.computer), likely Rubber Ducky.</description>
+    <mitre><id>T1200</id><id>T1059</id></mitre>
+  </rule>
+  <rule id="119986" level="10">
+    <if_sid>119984</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\fsquirt\.exe$</field>
+    <description>Bluetooth file transfer opened by $(win.eventdata.subjectUserName) on $(win.system.computer).</description>
+    <mitre><id>T1011.001</id></mitre>
+  </rule>
+  <rule id="119987" level="3">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4663$</field>
+    <field name="win.system.task">^12812$</field>
+    <description>$(win.eventdata.subjectUserName) opened $(win.eventdata.objectName) on a removable drive.</description>
+  </rule>
+  <rule id="119988" level="7">
+    <if_sid>119987</if_sid>
+    <field name="win.eventdata.accessList" type="pcre2">%%4417|%%4418</field>
+    <description>$(win.eventdata.subjectUserName) wrote $(win.eventdata.objectName) to a removable drive on $(win.system.computer).</description>
+    <mitre><id>T1052.001</id></mitre>
+  </rule>
+  <rule id="119989" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="win_drive.serial">\.+</field>
+    <description>Drive $(win_drive.action) by $(win_drive.user): $(win_drive.letter) $(win_drive.name), serial $(win_drive.serial), $(win_drive.volume).</description>
+    <mitre><id>T1052.001</id></mitre>
+  </rule>
+</group>

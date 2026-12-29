@@ -1,0 +1,95 @@
+<!-- Data exfiltration rules for Linux hosts with auditd.
+     Audit keys come from /etc/audit/rules.d/60-wazuh-exfil.rules -->
+<group name="audit,exfiltration,">
+
+  <rule id="119920" level="12">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^shell-network$</field>
+    <regex type="pcre2">^(?!.*laddr=127\.).*exe="[^"]*/bash"</regex>
+    <description>Possible exfiltration or reverse shell: bash opened a direct network connection (/dev/tcp).</description>
+    <mitre><id>T1048</id><id>T1059.004</id></mitre>
+  </rule>
+
+  <rule id="119921" level="7">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^shell-network$</field>
+    <description>bash opened a direct network connection to this machine itself (/dev/tcp).</description>
+    <mitre><id>T1059.004</id></mitre>
+  </rule>
+
+  <rule id="119922" level="12">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">^(?!.*"https?://(?:127\.|localhost|\[::1\])).*a0="(?:[^"]*/)?(?:curl" .*?a\d+="(?:-T|--upload-file|(?:-d|-F|--data[a-z-]*=|--form=)?(?:[\w.-]+=)?@)|wget" .*?a\d+="--(?:post|body)-file)</regex>
+    <description>Possible exfiltration: file uploaded with curl or wget.</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+
+  <rule id="119923" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">a0="(?:[^"]*/)?(?:nc|ncat|netcat|nc\.openbsd|nc\.traditional|socat|telnet|ftp|tnftp)"</regex>
+    <description>Raw network tool used (nc, socat, telnet or ftp).</description>
+    <mitre><id>T1048</id><id>T1095</id></mitre>
+  </rule>
+
+  <rule id="119924" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">a0="(?:[^"]*/)?(?:cat|cp|dd|base64|xxd|tar|zip|7z|gzip|openssl|gpg|scp|rsync)" .*?a\d+="[^"]*(?:/etc/shadow|/\.ssh/id_|/ossec/etc/client\.keys|wazuh-install-files|wazuh-passwords|/\.aws/credentials|/\.env")</regex>
+    <description>Password, key or secret file read or copied.</description>
+    <mitre><id>T1552.001</id><id>T1005</id></mitre>
+  </rule>
+
+  <rule id="119925" level="8">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">a0="(?:[^"]*/)?(?:scp|sftp|rsync)"</regex>
+    <description>File transfer tool used (scp, sftp or rsync).</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+
+  <!-- /dev/tcp/ or /dev/udp/ typed in a command, plain or hex-encoded by auditd -->
+  <rule id="119926" level="7">
+    <if_sid>80700, 92600</if_sid>
+    <regex type="pcre2">type=EXECVE .*(?:/dev/(?:tcp|udp)/|2F6465762F(?:746370|756470)2F)</regex>
+    <description>Command mentions /dev/tcp or /dev/udp.</description>
+    <mitre><id>T1059.004</id></mitre>
+  </rule>
+
+  <rule id="119927" level="3">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^transfer-tool$</field>
+    <description>Background service ran a transfer tool: $(audit.exe).</description>
+  </rule>
+</group>
+
+<!-- Behaviour-based: watches the network connection, not the tool's name -->
+<group name="audit,exfiltration,network_connection,">
+  <rule id="119930" level="12">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^script-network$|^session-network$</field>
+    <regex type="pcre2">^(?!.*laddr=(?:127\.|::1 )).*exe="(?:/tmp|/var/tmp|/dev/shm|/run/user|/home|/root)/[^"]*".*laddr=</regex>
+    <description>Possible exfiltration: program in a temporary or home folder opened a network connection: $(audit.exe).</description>
+    <mitre><id>T1048</id><id>T1036</id></mitre>
+  </rule>
+  <rule id="119931" level="12">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^script-network$|^session-network$</field>
+    <regex type="pcre2">^(?!.*laddr=(?:127\.|::1 )).*exe="(?:[^"]*/)?(?:python|perl|ruby|php|node|lua|gawk|busybox|openssl|pwsh|dash|zsh)[^"/]*".*laddr=</regex>
+    <description>Possible exfiltration: script opened a network connection: $(audit.exe).</description>
+    <mitre><id>T1048</id><id>T1059</id></mitre>
+  </rule>
+  <rule id="119932" level="3">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^script-network$|^session-network$</field>
+    <description>Network connection from a login session or script: $(audit.exe).</description>
+  </rule>
+  <rule id="119933" level="10">
+    <if_sid>80700, 92600</if_sid>
+    <field name="audit.key">^exec-temp$</field>
+    <description>Program run from a temporary folder: $(audit.exe).</description>
+    <mitre><id>T1059</id><id>T1036</id></mitre>
+  </rule>
+  <!-- Built-in rule 92600 is level 0 and hides every Python command: log them -->
+  <rule id="119934" level="3">
+    <if_sid>92600</if_sid>
+    <description>Python command: $(audit.exe).</description>
+  </rule>
+</group>
