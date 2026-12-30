@@ -1,6 +1,6 @@
 # Wazuh detection rules
 
-Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Ducky-style keyboards, persistence, privilege escalation, attempts to stop or remove the agent, file changes, and movies, music or torrents saved on work computers. Rule IDs 119920 to 119997 and 120600 to 120613.
+Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Ducky-style keyboards, persistence, privilege escalation, attempts to stop or remove the agent, file changes, movies, music or torrents saved on work computers, and AI tool use. Rule IDs 119920 to 119997 and 120600 to 120625.
 
 | File | Covers | Needs |
 |---|---|---|
@@ -10,6 +10,7 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 | `rules/119980-windows-devices.xml` | Windows: the same, plus commands run after a new keyboard | Security events 6416, 4663 and 4688; `win_net` and `win_drive` events |
 | `rules/119999-agent-tamper.xml` | Windows: Wazuh agent stopped, disabled or uninstalled. IDs 119935 to 119939, 119947, 119959 and 119967; the file name makes it load after the rules it depends on | Event 4688; `win_agent` and `agent_watch` JSON events for some rules |
 | `rules/120600-files-and-media.xml` | Windows startup programs, `hosts`, Run keys and Wazuh's own files; large videos, torrents and adult-named files on Windows and Mac | `agent-config/windows-file-monitoring.xml`; `mac_file` events with `via` set to `download` |
+| `rules/120620-ai-use.xml` | AI apps, browser extensions, commands, local models and calls to AI services | `ai_watch` events for rule 120620; `mac_exec` events (Mac) or event 4688 (Windows) for the rest. Load with `119940` and `119980` |
 | `rules/119995-exfil-response.xml` | Results of an automatic response named `exfil-stop` | `active-response/` |
 
 ## Install
@@ -42,6 +43,8 @@ Custom Wazuh 4.x rules for data exfiltration, USB and Bluetooth use, Rubber Duck
 - Rules 119947, 119959 and 119967 expect a script on the manager that writes JSON lines with an `agent_watch` object (`event` of `STOPPED`, `MISSING` or `SILENT`, plus `computer` and `last_seen`); it is not included.
 - Media rules look only at file type, size and name in user folders. Long meeting recordings can look like movies. Tell staff in writing that work devices are monitored, and check your local privacy law.
 - The Mac media rules were tested live; the Windows file rules were tested only with sample events.
+- Rule 120620 expects a script on the manager that reads the Wazuh inventory and writes JSON lines with an `ai_watch` object (`status`, `tool`, `computer`, `found`); it is not included. AI websites opened in a browser are not detected.
+- The AI app rule was tested live with Macs; the Mac command rules were tested only with sample events, and the Windows ones were not tested.
 - Expect to tune levels for your environment.
 
 ## Credits
